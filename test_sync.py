@@ -28,9 +28,9 @@ class SyncTests(unittest.TestCase):
         (self.root / "subagents/test.md").write_text(
             "---\nid: subagent-test\ninstruction: Old header\n---\n# Original body\n", encoding="utf-8")
 
-    def run_sync(self, command, write=False, validator=lambda root: None):
+    def run_sync(self, command, write=False, validator=lambda root: None, scope="all"):
         with contextlib.redirect_stdout(io.StringIO()):
-            sync.synchronize(self.repo, self.root, command, write, validator)
+            sync.synchronize(self.repo, self.root, command, write, validator, scope)
 
     def import_prompts(self):
         self.run_sync("pull", True)
@@ -127,6 +127,79 @@ class SyncTests(unittest.TestCase):
                     updated = sync.render_runtime(raw, prompt, self.entries[0])
                     self.assertEqual(yaml.safe_load(updated),
                                      {"id": "agent-primary", "instructions": prompt, "model": "unchanged"})
+
+    def add_skill(self, relative="skills/example/SKILL.md", raw=b"Original skill\r\n"):
+        manifest = json.loads((self.repo / "manifest.json").read_text())
+        manifest.setdefault("skills", []).append({"source": relative, "target": relative, "kind": "skill"})
+        (self.repo / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        target = self.root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(raw)
+        return relative
+
+    def test_skill_import_preserves_nested_metadata_and_binary_bytes(self):
+        examples = {
+            "skills/example/SKILL.md": "中文规则\r\n".encode("utf-8"),
+            "skills/example/agents/openai.yaml": b"interface:\r\n  display_name: Example\r\n",
+            "skills/example/assets/picture.bin": b"\x00\xff\x80binary",
+        }
+        for relative, raw in examples.items():
+            self.add_skill(relative, raw)
+        self.run_sync("pull", scope="skills")
+        self.assertFalse((self.repo / "skills").exists())
+        self.run_sync("pull", True, scope="skills")
+        for relative, raw in examples.items():
+            self.assertEqual((self.repo / relative).read_bytes(), raw)
+        self.assertFalse((self.repo / "agents").exists())
+
+    def test_skill_scope_leaves_unsynced_prompts_and_their_baselines_untouched(self):
+        relative = self.add_skill()
+        self.import_prompts()
+        original_state = json.loads((self.repo / ".sync-state.json").read_text())
+        (self.repo / "agents/primary.md").write_text("Unfinished local prompt", encoding="utf-8")
+        (self.repo / relative).write_bytes(b"Updated skill\r\n")
+        self.run_sync("apply", True, scope="skills")
+        self.assertEqual((self.root / relative).read_bytes(), b"Updated skill\r\n")
+        self.assertEqual(yaml.safe_load(self.agent.read_text())["instructions"], "Original prompt")
+        state = json.loads((self.repo / ".sync-state.json").read_text())
+        self.assertEqual(state["hashes"]["agents/primary.md"], original_state["hashes"]["agents/primary.md"])
+
+    def test_skill_conflict_blocks_all_writes(self):
+        relative = self.add_skill()
+        self.import_prompts()
+        (self.repo / "agents/primary.md").write_text("Pending change", encoding="utf-8")
+        (self.repo / relative).write_bytes(b"Local skill edit")
+        (self.root / relative).write_bytes(b"Runtime skill edit")
+        before = self.agent.read_bytes()
+        with self.assertRaises(sync.SyncError):
+            self.run_sync("apply", True)
+        self.assertEqual(self.agent.read_bytes(), before)
+        self.assertEqual((self.root / relative).read_bytes(), b"Runtime skill edit")
+
+    def test_new_skill_file_can_be_applied_and_validation_failure_removes_it(self):
+        relative = self.add_skill()
+        (self.root / relative).unlink()
+        source = self.repo / relative
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"New skill\n")
+        def fail(root):
+            raise sync.SyncError("Invalid skill configuration")
+        with self.assertRaises(sync.SyncError):
+            self.run_sync("apply", True, fail, scope="skills")
+        self.assertFalse((self.root / relative).exists())
+        self.assertFalse((self.repo / ".sync-state.json").exists())
+        self.run_sync("apply", True, scope="skills")
+        self.assertEqual((self.root / relative).read_bytes(), b"New skill\n")
+
+    def test_missing_previously_synced_skill_file_is_not_silently_recreated_or_deleted(self):
+        relative = self.add_skill()
+        self.import_prompts()
+        (self.root / relative).unlink()
+        for command in ("apply", "pull"):
+            with self.assertRaises(sync.SyncError):
+                self.run_sync(command, True, scope="skills")
+        self.assertTrue((self.repo / relative).exists())
+        self.assertFalse((self.root / relative).exists())
 
 
 if __name__ == "__main__":

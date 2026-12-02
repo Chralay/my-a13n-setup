@@ -1,4 +1,4 @@
-"""Preview or explicitly synchronize prompt sources with a13n configuration."""
+"""Preview or explicitly synchronize prompts and Skill files with a13n."""
 from __future__ import annotations
 
 import argparse
@@ -32,7 +32,7 @@ PromptDumper.add_representer(
 
 
 def digest(text):
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return hashlib.sha256(text if isinstance(text, bytes) else text.encode("utf-8")).hexdigest()
 
 
 def inside(root, relative):
@@ -47,6 +47,9 @@ def decode(raw):
 
 
 def read_runtime(path, entry):
+    if entry["kind"] == "skill":
+        raw = path.read_bytes() if path.exists() else None
+        return raw, raw
     raw = path.read_bytes()
     text = decode(raw)
     if entry["kind"] == "agent":
@@ -72,6 +75,8 @@ def check_subagent(text, entry):
 
 
 def render_runtime(raw, prompt, entry):
+    if entry["kind"] == "skill":
+        return prompt
     if not prompt.strip():
         raise SyncError("Prompt cannot be empty")
     if entry["kind"] == "subagent":
@@ -118,28 +123,34 @@ def validate_runtime(root):
         raise SyncError("a13n configuration validation failed")
 
 
-def synchronize(repo, root, command, write=False, validator=validate_runtime):
+def synchronize(repo, root, command, write=False, validator=validate_runtime, scope="all"):
     repo, root = Path(repo).resolve(), Path(root).resolve()
-    entries = json.loads((repo / "manifest.json").read_text(encoding="utf-8"))["prompts"]
+    manifest = json.loads((repo / "manifest.json").read_text(encoding="utf-8"))
+    entries = []
+    for group in ("prompts", "skills"):
+        if scope in ("all", group):
+            entries.extend(manifest.get(group, []))
     state_path = repo / ".sync-state.json"
     state = json.loads(state_path.read_text(encoding="utf-8")) if state_path.exists() else {}
     if state and (state.get("version") != 1 or state.get("runtime_root") != str(root)):
         raise SyncError("Sync state belongs to another root or version")
     baselines = state.get("hashes", {})
-    changes, blocked, final_hashes = [], [], {}
+    changes, blocked, final_hashes = [], [], dict(baselines)
     for entry in entries:
         key = entry["source"]
         source = inside(repo, key)
         runtime = inside(root, entry["target"])
         runtime_raw, live = read_runtime(runtime, entry)
         source_raw = source.read_bytes() if source.exists() else None
-        local = decode(source_raw) if source_raw is not None else None
+        local = source_raw
+        if source_raw is not None and entry["kind"] != "skill":
+            local = decode(source_raw)
         base = baselines.get(key)
         if local == live:
             status = "SYNCED"
         elif base is None:
             status = "NO_BASELINE"
-        elif digest(live) == base:
+        elif live is not None and digest(live) == base:
             status = "LOCAL_CHANGED"
         elif local is not None and digest(local) == base:
             status = "RUNTIME_CHANGED"
@@ -152,20 +163,31 @@ def synchronize(repo, root, command, write=False, validator=validate_runtime):
         desired = local if applying else live
         current = live if applying else local
         if desired is None:
-            blocked.append(f"{key}: source prompt is missing; use pull to import")
+            blocked.append(f"{key}: source file is missing; deletions are not propagated automatically")
             continue
         final_hashes[key] = digest(desired)
         if desired == current:
             continue
-        print("".join(difflib.unified_diff(
-            (current or "").splitlines(keepends=True), desired.splitlines(keepends=True),
-            fromfile=f"current/{key}", tofile=f"{command}/{key}")), end="\n")
+        try:
+            old_text = decode(current) if isinstance(current, bytes) else current or ""
+            new_text = decode(desired) if isinstance(desired, bytes) else desired
+            print("".join(difflib.unified_diff(
+                old_text.splitlines(keepends=True), new_text.splitlines(keepends=True),
+                fromfile=f"current/{key}", tofile=f"{command}/{key}")), end="\n")
+            if old_text == new_text:
+                print("Only encoding or line endings differ.")
+        except UnicodeDecodeError:
+            print(f"Binary content: {len(current or b'')} -> {len(desired)} bytes; new SHA-256: {digest(desired)}")
         # Never overwrite a destination that changed since the last successful sync.
-        safe = (current is None and not applying) or (base is not None and digest(current) == base)
+        safe = ((current is None and (not applying or (entry["kind"] == "skill" and base is None)))
+                or (current is not None and base is not None and digest(current) == base))
         if not safe:
             blocked.append(f"{key}: destination changed or baseline is missing; reconcile before writing")
             continue
-        output = render_runtime(runtime_raw, desired, entry) if applying else desired.encode("utf-8")
+        if applying:
+            output = render_runtime(runtime_raw, desired, entry)
+        else:
+            output = desired if isinstance(desired, bytes) else desired.encode("utf-8")
         changes.append((runtime if applying else source, runtime_raw if applying else source_raw, output))
     if command == "status":
         return
@@ -215,9 +237,11 @@ def main():
     parser.add_argument("command", choices=["status", "pull", "apply"])
     parser.add_argument("--write", action="store_true", help="Write changes; default is preview only")
     parser.add_argument("--root", type=Path, default=Path.home() / ".a13n-harness-ui")
+    parser.add_argument("--scope", choices=["all", "prompts", "skills"], default="all",
+                        help="Select prompts, Skill files, or both (default)")
     args = parser.parse_args()
     try:
-        synchronize(Path(__file__).resolve().parent, args.root, args.command, args.write)
+        synchronize(Path(__file__).resolve().parent, args.root, args.command, args.write, scope=args.scope)
     except (SyncError, OSError, ValueError, yaml.YAMLError) as exc:
         parser.exit(1, f"ERROR: {exc}\n")
 

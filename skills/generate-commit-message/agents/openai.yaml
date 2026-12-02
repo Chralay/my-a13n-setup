@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate Commit Message"
+  short_description: "Suggest branches and Chinese commit messages"
+  default_prompt: "Use $generate-commit-message to read the staged git diff, suggest a branch name, and draft a Chinese conventional commit message."

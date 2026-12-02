@@ -4,5 +4,18 @@
     {"source": "agents/spec2code.md", "target": "agents/local-spec-implementer.yaml", "kind": "agent", "id": "agent-local-spec-implementer"},
     {"source": "agents/code-review.md", "target": "agents/local-code-review.yaml", "kind": "agent", "id": "agent-local-code-review"},
     {"source": "subagents/local-write-unit-test.md", "target": "subagents/local-write-unit-test.md", "kind": "subagent", "id": "subagent-local-write-unit-test"}
+  ],
+  "skills": [
+    {"source": "skills/feature-architecture-recon/agents/openai.yaml", "target": "skills/feature-architecture-recon/agents/openai.yaml", "kind": "skill"},
+    {"source": "skills/feature-architecture-recon/DESIGN.zh-CN.md", "target": "skills/feature-architecture-recon/DESIGN.zh-CN.md", "kind": "skill"},
+    {"source": "skills/feature-architecture-recon/SKILL.md", "target": "skills/feature-architecture-recon/SKILL.md", "kind": "skill"},
+    {"source": "skills/generate-commit-message/agents/openai.yaml", "target": "skills/generate-commit-message/agents/openai.yaml", "kind": "skill"},
+    {"source": "skills/generate-commit-message/SKILL.md", "target": "skills/generate-commit-message/SKILL.md", "kind": "skill"},
+    {"source": "skills/write-frontend-spec/agents/openai.yaml", "target": "skills/write-frontend-spec/agents/openai.yaml", "kind": "skill"},
+    {"source": "skills/write-frontend-spec/DESIGN.zh-CN.md", "target": "skills/write-frontend-spec/DESIGN.zh-CN.md", "kind": "skill"},
+    {"source": "skills/write-frontend-spec/SKILL.md", "target": "skills/write-frontend-spec/SKILL.md", "kind": "skill"},
+    {"source": "skills/write-test-design/agents/openai.yaml", "target": "skills/write-test-design/agents/openai.yaml", "kind": "skill"},
+    {"source": "skills/write-test-design/DESIGN.zh-CN.md", "target": "skills/write-test-design/DESIGN.zh-CN.md", "kind": "skill"},
+    {"source": "skills/write-test-design/SKILL.md", "target": "skills/write-test-design/SKILL.md", "kind": "skill"}
   ]
 }

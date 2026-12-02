@@ -1,6 +1,6 @@
-# a13n Agent Prompts
+# a13n Agent Prompts & Skills
 
-保存 a13n 主 Agent、实现 Agent、代码审查 Agent 和单测 Subagent 的 prompt。
+保存 a13n 主 Agent、实现 Agent、代码审查 Agent、单测 Subagent 的 prompt，以及实际使用的 Skill 文件。
 
 仓库可克隆到任意目录。
 默认运行目录为当前用户主目录下的 `.a13n-harness-ui`。
@@ -17,6 +17,21 @@
 映射和稳定角色 ID 记录在 `manifest.json`，不使用显示名称定位角色。
 三个 YAML Agent 仅同步 `instructions`；模型、权限、工具和委派配置仍由 a13n 管理。
 Subagent 是完整 Markdown 定义，会同步头部元数据和正文；不要修改其内部 ID。
+
+## Skill 文件
+
+`skills/` 收录以下四个 Skill 的完整当前目录，共 11 个文件：
+
+- `feature-architecture-recon`
+- `generate-commit-message`
+- `write-frontend-spec`
+- `write-test-design`
+
+包含 `SKILL.md`、已有的 `DESIGN.zh-CN.md` 和 `agents/openai.yaml`。源和目标路径都列在 `manifest.json` 的 `skills` 数组中，每个文件使用 `kind: skill`。仓库保存 a13n 当前使用的版本，保留已有 a13n 适配。
+
+Skill 文件按原始字节同步，包括换行、BOM 和二进制附件；`.gitattributes` 对 `skills/` 关闭自动换行转换。文本文件仍可查看 Git diff。新增 Skill 或附件时，将每个需要同步的文件加入清单；首次导入用 `pull --scope skills --write`，首次安装到运行目录用 `apply --scope skills --write`。未列入清单的文件不处理，不自动传播删除。
+
+来自 `local-skills` 或 `github-skills` 的通用规则变动，需要先核对并更新本仓库中的 a13n 版本，再同步到运行目录；这里不自动覆盖上游仓库。
 
 ## 初始基线
 
@@ -47,13 +62,19 @@ python sync.py status
 python sync.py apply
 ```
 
+默认处理所有已登记的 prompt 和 Skill。只查看或同步一类内容时，使用 `--scope prompts` 或 `--scope skills`，另一类的文件和同步基线保持不变。例如：
+
+```powershell
+python sync.py apply --scope skills
+```
+
 确认差异后写入 a13n：
 
 ```powershell
 python sync.py apply --write
 ```
 
-如果通过 a13n 界面修改了 prompt，先取回仓库：
+如果通过 a13n 界面修改了 prompt，或直接修改了运行目录中的 Skill，先取回仓库：
 
 ```powershell
 python sync.py pull
@@ -63,7 +84,7 @@ python sync.py pull
 python sync.py pull --write
 ```
 
-`pull` 只读取运行配置，写入仓库原稿。`apply --write` 会备份目标文件、检查回读结果，再执行指定运行目录的 `a13n-harness-ui --config ... config validate`。验证失败时回滚本次写入，保留备份。配置验证不代表正在运行的会话已经加载新 prompt；是否立即生效取决于 a13n 的配置加载行为。
+`pull` 只读取运行目录，写入仓库。`apply --write` 会备份目标文件、检查回读结果，再执行指定运行目录的 `a13n-harness-ui --config ... config validate`。验证失败时回滚本次写入，保留备份。配置验证不代表正在运行的会话已经加载新 prompt 或 Skill，也不代替 Skill 内脚本的功能测试；是否立即生效取决于 a13n 的配置加载行为。
 
 可用 `--root` 指定其他运行配置目录；每个工作副本的同步状态绑定一个目录。
 
@@ -86,3 +107,5 @@ python -m unittest -v test_sync.py
 ```
 
 测试使用临时目录，覆盖初始导入、预览、实际写入、配置保留、两端冲突、取回 UI 修改、校验失败回滚、Subagent 元数据以及中文和换行往返，不写入真实 a13n 配置。
+
+Skill 测试另外覆盖子目录元数据、二进制附件、限定同步范围、已有 prompt 基线保留、Skill 冲突、首次安装和验证失败回滚，以及缺失文件保护。
