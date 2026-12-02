@@ -1,0 +1,8 @@
+{
+  "prompts": [
+    {"source": "agents/primary.md", "target": "agents/primary.yaml", "kind": "agent", "id": "agent-primary"},
+    {"source": "agents/spec2code.md", "target": "agents/local-spec-implementer.yaml", "kind": "agent", "id": "agent-local-spec-implementer"},
+    {"source": "agents/code-review.md", "target": "agents/local-code-review.yaml", "kind": "agent", "id": "agent-local-code-review"},
+    {"source": "subagents/local-write-unit-test.md", "target": "subagents/local-write-unit-test.md", "kind": "subagent", "id": "subagent-local-write-unit-test"}
+  ]
+}

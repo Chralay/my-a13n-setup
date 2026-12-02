@@ -1,0 +1,88 @@
+# a13n Agent Prompts
+
+保存 a13n 主 Agent、实现 Agent、代码审查 Agent 和单测 Subagent 的 prompt。
+
+仓库可克隆到任意目录。
+默认运行目录为当前用户主目录下的 `.a13n-harness-ui`。
+
+## 职责与文件
+
+| 原稿 | 职责 | a13n 目标 |
+| --- | --- | --- |
+| `agents/primary.md` | 需求确认、任务协调和结果验收 | `agents/primary.yaml` 的 `instructions` |
+| `agents/spec2code.md` | 根据已确认 Spec 实现代码 | `agents/local-spec-implementer.yaml` 的 `instructions` |
+| `agents/code-review.md` | 生产代码与单测审查 | `agents/local-code-review.yaml` 的 `instructions` |
+| `subagents/local-write-unit-test.md` | 单测编写及验证 | 同名 Markdown 全文，包含头部 `instruction` |
+
+映射和稳定角色 ID 记录在 `manifest.json`，不使用显示名称定位角色。
+三个 YAML Agent 仅同步 `instructions`；模型、权限、工具和委派配置仍由 a13n 管理。
+Subagent 是完整 Markdown 定义，会同步头部元数据和正文；不要修改其内部 ID。
+
+## 初始基线
+
+2026-12-02 从实际运行目录导入，没有使用聊天中尚未落地的草稿覆盖现有规则。
+Agent 原稿保留解析后的 `instructions` 内容；Markdown 按 UTF-8、LF 保存。
+
+`code-review` 的历史来源为 `local-skills/code-review/SKILL.md`，目前运行配置还包含 a13n 适配和后续编辑，不表示与上游逐字相同。导入时观察到上游 HEAD 为 `687c0ad2164d61b19b1da22e858e9ec3ef7ba951`；此版本仅用于追溯来源，不表示其全部内容已应用到每个角色。
+
+未来同步上游规则时，检查通用规则与本地适配的差异，并在提交说明中记录上游版本。不要直接用整个 Skill 覆盖 Agent prompt。
+
+## 日常使用
+
+在本仓库目录打开 PowerShell。需要 Python 3.10+、PyYAML，以及已安装的 `a13n-harness-ui` 命令。当前机器已具备这些依赖；新环境可执行：
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+查看仓库与运行配置是否一致：
+
+```powershell
+python sync.py status
+```
+
+修改仓库内的 Markdown，然后预览同步差异（不写文件）：
+
+```powershell
+python sync.py apply
+```
+
+确认差异后写入 a13n：
+
+```powershell
+python sync.py apply --write
+```
+
+如果通过 a13n 界面修改了 prompt，先取回仓库：
+
+```powershell
+python sync.py pull
+```
+
+```powershell
+python sync.py pull --write
+```
+
+`pull` 只读取运行配置，写入仓库原稿。`apply --write` 会备份目标文件、检查回读结果，再执行指定运行目录的 `a13n-harness-ui --config ... config validate`。验证失败时回滚本次写入，保留备份。配置验证不代表正在运行的会话已经加载新 prompt；是否立即生效取决于 a13n 的配置加载行为。
+
+可用 `--root` 指定其他运行配置目录；每个工作副本的同步状态绑定一个目录。
+
+## 冲突和回退
+
+- `.sync-state.json` 记录最近一次成功同步的内容哈希，不提交 Git。
+- 仓库或运行端单边修改时，只允许向未修改的一端同步；两边同时修改时停止覆盖。先保留双方内容并手动合并，再使两端 prompt 一致，执行一次 `pull --write` 更新同步状态。脚本不提供强制覆盖选项。
+- 新克隆没有同步状态时，若仓库原稿和运行配置完全一致，执行 `pull --write` 即可建立状态；若不一致，先人工确认和统一，脚本不会猜测哪边更新。
+- `.backups/` 保存被覆盖文件的原始字节，不提交 Git；其中可能包含本机配置，保持在本地。
+- 回退已同步的规则时，先通过 Git 恢复需要的原稿版本，再预览和执行 `apply`。运行端如有新修改，会触发相同的冲突保护。
+- 跨角色移动规则时，在同一次 Git 提交中更新所有相关原稿，避免某个中间版本遗漏职责。
+- 本仓库不保存凭据、模型配置、会话、记忆和运行数据。
+
+同步脚本不会自动提交或推送。原稿修改和同步完成后，检查 `git diff`，再按实际规则变化提交。
+
+## 验证同步工具
+
+```powershell
+python -m unittest -v test_sync.py
+```
+
+测试使用临时目录，覆盖初始导入、预览、实际写入、配置保留、两端冲突、取回 UI 修改、校验失败回滚、Subagent 元数据以及中文和换行往返，不写入真实 a13n 配置。
