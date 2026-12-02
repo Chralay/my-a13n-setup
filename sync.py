@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from datetime import datetime
@@ -46,6 +47,16 @@ def decode(raw):
     return raw.decode("utf-8-sig").replace("\r\n", "\n")
 
 
+def normalize_source_annotations(text):
+    """Keep provenance, without exporting the machine-specific checkout prefix."""
+    def replace(match):
+        source = match[2].replace("\\", "/")
+        relative = re.search(r"(?:^|/)((?:local|github)-skills/.*)$", source)
+        return match[1] + relative[1] + match[3] if relative else match[0]
+
+    return re.sub(r"(?m)^(<!-- Source: )(.+?)( \| SHA-256: [0-9a-f]+ -->)$", replace, text)
+
+
 def read_runtime(path, entry):
     if entry["kind"] == "skill":
         raw = path.read_bytes() if path.exists() else None
@@ -60,7 +71,7 @@ def read_runtime(path, entry):
     if entry["kind"] != "subagent":
         raise SyncError(f"Unknown kind: {entry['kind']}")
     check_subagent(text, entry)
-    return raw, text
+    return raw, normalize_source_annotations(text)
 
 
 def check_subagent(text, entry):

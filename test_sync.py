@@ -201,6 +201,28 @@ class SyncTests(unittest.TestCase):
         self.assertTrue((self.repo / relative).exists())
         self.assertFalse((self.root / relative).exists())
 
+    def test_pull_normalizes_source_comment_without_touching_runtime_or_body_paths(self):
+        runtime = self.root / "subagents/test.md"
+        comment = r"<!-- Source: Z:\private\local-skills\write-unit-test\SKILL.md | SHA-256: abc123 -->"
+        body_path = r"Example business path: Z:\private\input.json"
+        original = ("---\nid: subagent-test\n---\n" + comment + "\n" + body_path + "\n").encode()
+        runtime.write_bytes(original)
+        self.import_prompts()
+        local = (self.repo / "subagents/test.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- Source: local-skills/write-unit-test/SKILL.md | SHA-256: abc123 -->", local)
+        self.assertIn(body_path, local)
+        self.assertNotIn(r"Z:\private\local-skills", local)
+        self.run_sync("pull", True)
+        self.run_sync("apply", True)
+        self.assertEqual(runtime.read_bytes(), original)
+
+    def test_source_normalization_preserves_unknown_sources_and_handles_posix_paths(self):
+        source = "<!-- Source: /home/example/github-skills/review/SKILL.md | SHA-256: abc123 -->"
+        self.assertEqual(sync.normalize_source_annotations(source),
+                         "<!-- Source: github-skills/review/SKILL.md | SHA-256: abc123 -->")
+        unknown = "<!-- Source: documentation/SKILL.md | SHA-256: abc123 -->"
+        self.assertEqual(sync.normalize_source_annotations(unknown), unknown)
+
 
 if __name__ == "__main__":
     unittest.main()
