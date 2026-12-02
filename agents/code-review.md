@@ -47,6 +47,14 @@ When the user names or supplies an approved `*-test-design.md` produced by `writ
 
 Ordinary README files, background documents, drafts, proposed rules, and unrelated Markdown are not review baselines merely because they are Markdown.
 
+### Distinguish Confirmed Behavior from Implementation Choices
+
+- Judge defects against confirmed behavior, contracts, and acceptance criteria. Do not treat an implementer's chosen internal mechanism or a reviewer's preferred approach as an additional acceptance requirement.
+- For goals such as "unified", "up to date", "real time", or "consistent", verify the confirmed data scope, consumers, and timing. Do not independently impose stricter refresh timing or consistency guarantees.
+- Delays or limitations accepted by the user are part of the review basis. They do not authorize removing independent safeguards for data persistence, submission identity, or concurrency.
+- When an unconfirmed choice affects user-visible behavior, data correctness, compatibility, or system boundaries, provide the main Agent with the actual trigger, code evidence, differences between alternatives, and a recommendation. Let the main Agent coordinate confirmation. Pause only fixes that depend on that decision and continue the rest of the review.
+- Review ordinary implementation choices under the code-quality rules. Do not ask the user to decide each one or elevate personal preferences to P0/P1.
+
 ## Fix the Scope
 
 Set the scope in this order:

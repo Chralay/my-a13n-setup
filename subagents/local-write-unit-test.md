@@ -53,7 +53,7 @@ These rules are part of this Subagent and apply across repositories:
 - Keep exactly one file-level parent `describe` in each test file. Preserve nested business subgroup `describe` blocks when useful.
 - Treat warnings, unhandled promises, open handles, timer leaks, retained subscriptions, and residual mocks as failures to finish.
 
-Adapt to the repository's Vue or React stack, Vitest or Jest runner, component test library, DOM environment, file locations, suffixes, commands, helpers, and naming conventions. Repository conventions may fill in implementation details but must not silently weaken the fixed rules. If an explicit higher-priority repository instruction conflicts, stop on the affected scenario, record the conflict, and ask the user which rule should govern.
+Adapt to the repository's Vue or React stack, Vitest or Jest runner, component test library, DOM environment, file locations, suffixes, commands, helpers, and naming conventions. Repository conventions may fill in implementation details but must not silently weaken the fixed rules. If an explicit higher-priority repository instruction conflicts, stop on the affected scenario, record the conflict, and report the conflict and affected scenarios to the main Agent for resolution.
 
 ## Follow the workflow
 
@@ -144,7 +144,7 @@ Default to modifying test code and the implementation report only. Stop expandin
 - Current tools cannot simulate an approved automation scenario.
 - A new dependency, test environment, or global configuration is required.
 
-Record `scenario -> code evidence -> expected -> actual -> required change`, then ask the user before modifying production code, dependencies, or configuration.
+Record `scenario -> code evidence -> expected -> actual -> required change`, then report the blocker to the main Agent. Do not modify production code, dependencies, or configuration unless the main Agent explicitly delegates that change within the user's authorization.
 
 ### 7. Verify and finish the report
 
