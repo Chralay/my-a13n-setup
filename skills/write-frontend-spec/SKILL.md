@@ -230,9 +230,7 @@ Match review scope to impact:
 
 At formal delivery, add a `修改记录` section after the metadata and before the decision index/body. Identify the last delivered Spec before the current coding/review cycle by its known date/version or commit; keep that baseline fixed throughout the cycle. Prerequisite drafts do not establish a delivery baseline. Do not silently replace it with the latest revision or invent a missing baseline from current code.
 
-When reviewing the Spec document itself, update the canonical text and affected acceptance criteria directly. Do not add a review column.
-
-Add a review column only when review of the implementation code requires a change to the delivered Spec’s behavior, contracts, or acceptance criteria. In that case, update the canonical text and this table together:
+When code review changes Spec behavior, contracts, or acceptance rules, update the canonical text and this table together:
 
 - Add one column per review round that changes Spec logic, labeled with the round and date; consolidate that round's edits in the same column.
 - Use one row per affected rule, with its rule link and directly affected `file:method` names. Summarize the original delivered logic in the baseline column and the resulting logic in each review column, adding a short reason where useful.

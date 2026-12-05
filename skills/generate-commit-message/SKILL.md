@@ -47,17 +47,17 @@ Generate suggestions only; do not stage changes, commit, or push unless the user
 A commit message explains why the change exists, what changed compared with the previous behavior, and which consequences matter to a reviewer or future debugger. Be detailed about those decisions, not exhaustive about implementation branches.
 
 - Compare the old and new staged code before writing each substantive bullet. Prefer “原先……，现在……” or an equivalent concise contrast over describing only the final implementation. For a bug fix, identify the old incorrect decision and its visible consequence before stating the correction. Do not invent a previous behavior or motivation absent from the diff or confirmed context.
-- Select details by their value for understanding, reviewing, diagnosing, or reverting the change. Routine error handling, unchanged fallback behavior, every validation branch, and incidental timing constants normally do not deserve separate bullets. Include them when they are themselves the main change or a meaningful contract change; do not categorically omit all error-handling changes.
-- Use an actual method, class, or API name when it makes a substantive change concrete. Prefer `ProjectTaskController.updateTaskConfigById` over a vague “状态写入入口”. When several methods implement the same behavior, one representative name plus “等方法” is enough. Do not enumerate touched files or force a symbol into every bullet.
+- Select details by their value for understanding, reviewing, diagnosing, or reverting the change. Supporting safeguards and follow-up actions (such as stopping after a save failure, clearing cached fields, or restoring a path) normally do not need separate bullets when the main behavior already explains the fix. Include them when they are themselves the main change or a meaningful contract change. Do not turn the message into an execution trace or omit important failure behavior merely to shorten it.
+- Use concrete method, file, or API names to locate the change, paired with a plain Chinese explanation of what changed and which problem it solves. Prefer the shortest unambiguous name, such as `updateTaskConfigById`; add the class name only when needed. Explain an unfamiliar key artifact on first mention, such as `taskSubmitConfig（提交配置文件）`. Express internal states and flags in business terms when their exact spelling is unnecessary: “取消排队后恢复为未计算” is easier to understand than `queued → wait`, and “默认显示的预处理阶段” explains more than `pre`. Keep exact identifiers when they are needed to distinguish behavior.
 - Explain quantities in terms of the behavior that changed. For example, “由每组并发 3 次单任务查询，改为每次批量查询最多 20 个提交号” distinguishes request concurrency from batch size. Avoid a list of final constants such as “每批 20 个、每组 3 个、间隔 100ms” when it obscures that change. Verify the units and before/after meaning from the staged code.
-- Give each bullet one distinct review point. If two bullets describe the same state checks, persistence path, or protection goal, merge them. Keep genuinely different effects separate only when their trigger and consequence can be explained without repeating the other bullet.
-- Lead with the main intent, then cover related fixes and tests. “另外更新：” can distinguish a substantive accompanying fix when useful or requested; it is not a mandatory prefix for every bullet. Describe test coverage without listing every case, and never claim tests passed unless that result is verified for the relevant version.
+- Give each bullet one distinct problem or review point. Combine mechanisms serving the same goal, such as sharing a file lock and checking the job ID to avoid deleting a new submission. Do not combine unrelated effects merely because they touch the same code: clearing submission information and correcting a computation-status inference are different points. Use short sentences to connect the change and its purpose instead of packing multiple actions behind semicolons.
+- Lead with the main intent, then cover independently meaningful accompanying fixes and tests. “另外更新：” can distinguish an accompanying fix when useful or requested; it is not mandatory. Summarize tests by the business scenarios they cover rather than their fixtures, real-file writes, mocks, or lock orchestration, unless test infrastructure is the main change. Routine comment improvements can be mentioned briefly with the related work; do not give comment placement, wording, or deduplication a separate bullet unless documentation is the primary purpose. Never claim tests passed unless verified for the relevant version.
 - Keep `Background:` focused on the original problem and motivation. Do not repeat the body or recount the conversation and abandoned approaches.
 
 Example of a useful bug-fix bullet:
 
 ```text
-- 调整 getProjectTaskStatus 等方法：原先将刷新失败误判为任务缺项，可能导致排队任务回退为未计算；现在区分缺项与刷新失败，避免错误回退。
+- updateTaskConfigById 方法新增“取消排队”后删除当前 taskSubmitConfig 的逻辑。解决后台只更新状态、没有删除提交配置文件的问题。
 ```
 
 The example illustrates the level of explanation, not a rule to copy project-specific behavior into other commits.
@@ -119,7 +119,7 @@ Before finalizing:
 - Verify the header type matches the actual staged intent.
 - Verify scope is present for larger or clearly localized changes, unless the confirmed issue-ID header convention replaces it.
 - Verify each substantive bullet explains a distinct change and its consequence, with an accurate before/after comparison when useful.
-- Verify representative method names are concrete, quantities distinguish concurrency from batch size, and routine details or overlapping bullets have been removed.
+- Verify a reader can understand each problem and resulting behavior without decoding internal states or reading the implementation. Keep useful locating identifiers, distinguish concurrency from batch size, and remove supporting details that obscure the main change.
 - Verify confirmed issue IDs and accepted user revisions are preserved.
 - Verify `Background:` appears when the staged change is broad, risky, or non-obvious.
 - Verify no private secrets or sensitive values from the diff are copied into the message.
