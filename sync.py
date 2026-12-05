@@ -63,11 +63,14 @@ def read_runtime(path, entry):
         return raw, raw
     raw = path.read_bytes()
     text = decode(raw)
-    if entry["kind"] == "agent":
+    if entry["kind"] in {"agent", "acp_agent"}:
         data = yaml.safe_load(text)
-        if data.get("id") != entry["id"] or not isinstance(data.get("instructions"), str):
+        if entry["kind"] == "acp_agent" and data.get("kind") != "acp_agent":
+            raise SyncError(f"Unexpected ACP resource kind: {path}")
+        prompt = data.get("instructions", "") if entry["kind"] == "acp_agent" else data.get("instructions")
+        if data.get("id") != entry["id"] or not isinstance(prompt, str):
             raise SyncError(f"Unexpected agent ID or instructions: {path}")
-        return raw, data["instructions"]
+        return raw, prompt
     if entry["kind"] != "subagent":
         raise SyncError(f"Unknown kind: {entry['kind']}")
     check_subagent(text, entry)
@@ -96,6 +99,10 @@ def render_runtime(raw, prompt, entry):
     text = decode(raw)
     before = yaml.safe_load(text)
     nodes = [v for k, v in yaml.compose(text).value if k.value == "instructions"]
+    if not nodes and entry["kind"] == "acp_agent":
+        # ACP instructions are optional; retain the existing document verbatim.
+        text = text.rstrip("\r\n") + "\n" + "instructions: ''\n"
+        nodes = [v for k, v in yaml.compose(text).value if k.value == "instructions"]
     if len(nodes) != 1:
         raise SyncError("Expected exactly one instructions field")
     node = nodes[0]

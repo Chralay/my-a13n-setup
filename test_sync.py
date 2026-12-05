@@ -224,5 +224,58 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(sync.normalize_source_annotations(unknown), unknown)
 
 
+class AcpSyncTests(unittest.TestCase):
+    run_sync = SyncTests.run_sync
+
+    def setUp(self):
+        SyncTests.setUp(self)
+        self.entries = [{"source": "acp_agents/antigravity.md", "target": "acp_agents/antigravity.yaml",
+                         "kind": "acp_agent", "id": "acp-antigravity"}]
+        (self.repo / "manifest.json").write_text(json.dumps({"prompts": self.entries}), encoding="utf-8")
+        self.acp = self.root / "acp_agents/antigravity.yaml"
+        self.acp.parent.mkdir()
+        self.acp.write_text("# Keep command\nkind: acp_agent\nid: acp-antigravity\ncommand: agy\nargs: [acp]\ndefault_options: {model: example}\n", encoding="utf-8")
+
+    def test_acp_optional_instructions_roundtrip_and_field_preservation(self):
+        original = self.acp.read_bytes()
+        self.run_sync("pull", True)
+        prompt = self.repo / "acp_agents/antigravity.md"
+        self.assertEqual(prompt.read_text(), "")
+        prompt.write_text("中文 ACP 指令\n", encoding="utf-8")
+        self.run_sync("apply")
+        self.assertEqual(self.acp.read_bytes(), original)
+        self.run_sync("apply", True)
+        expected = yaml.safe_load(original)
+        expected["instructions"] = "中文 ACP 指令\n"
+        self.assertEqual(yaml.safe_load(self.acp.read_bytes()), expected)
+        self.assertTrue(self.acp.read_bytes().startswith(original))
+        self.acp.write_text(self.acp.read_text(encoding="utf-8").replace("中文 ACP 指令", "运行端修改"), encoding="utf-8")
+        self.run_sync("pull", True)
+        self.assertEqual(prompt.read_text(encoding="utf-8"), "运行端修改\n")
+
+    def test_acp_conflict_and_validation_rollback(self):
+        self.run_sync("pull", True)
+        prompt = self.repo / "acp_agents/antigravity.md"
+        prompt.write_text("new", encoding="utf-8")
+        original = self.acp.read_bytes()
+        state = (self.repo / ".sync-state.json").read_bytes()
+        def fail(root):
+            raise sync.SyncError("invalid")
+        with self.assertRaises(sync.SyncError):
+            self.run_sync("apply", True, fail)
+        self.assertEqual(self.acp.read_bytes(), original)
+        self.assertEqual((self.repo / ".sync-state.json").read_bytes(), state)
+        self.acp.write_text(self.acp.read_text() + "instructions: runtime edit\n")
+        with self.assertRaises(sync.SyncError):
+            self.run_sync("apply", True)
+
+    def test_acp_wrong_identity_or_kind_rejected(self):
+        original = self.acp.read_text()
+        for old, new in [("id: acp-antigravity", "id: acp-other"), ("kind: acp_agent", "kind: agent")]:
+            self.acp.write_text(original.replace(old, new))
+            with self.assertRaises(sync.SyncError):
+                self.run_sync("pull", True)
+
+
 if __name__ == "__main__":
     unittest.main()

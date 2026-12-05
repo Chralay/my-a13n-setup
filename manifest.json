@@ -1,5 +1,6 @@
 {
   "prompts": [
+    {"source": "acp_agents/antigravity.md", "target": "acp_agents/antigravity.yaml", "kind": "acp_agent", "id": "acp-antigravity"},
     {"source": "agents/primary.md", "target": "agents/primary.yaml", "kind": "agent", "id": "agent-primary"},
     {"source": "agents/spec2code.md", "target": "agents/local-spec-implementer.yaml", "kind": "agent", "id": "agent-local-spec-implementer"},
     {"source": "agents/code-review.md", "target": "agents/local-code-review.yaml", "kind": "agent", "id": "agent-local-code-review"},

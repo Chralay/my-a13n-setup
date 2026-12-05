@@ -9,14 +9,23 @@
 
 | 原稿 | 职责 | a13n 目标 |
 | --- | --- | --- |
+| `acp_agents/antigravity.md` | Antigravity ACP 主 Agent：需求、执行与验证 | `acp_agents/antigravity.yaml` 的 `instructions` |
 | `agents/primary.md` | 需求确认、任务协调和结果验收 | `agents/primary.yaml` 的 `instructions` |
 | `agents/spec2code.md` | 根据已确认 Spec 实现代码 | `agents/local-spec-implementer.yaml` 的 `instructions` |
 | `agents/code-review.md` | 生产代码与单测审查 | `agents/local-code-review.yaml` 的 `instructions` |
 | `subagents/local-write-unit-test.md` | 单测编写及验证 | 同名 Markdown 全文，包含头部 `instruction` |
 
 映射和稳定角色 ID 记录在 `manifest.json`，不使用显示名称定位角色。
-三个 YAML Agent 仅同步 `instructions`；模型、权限、工具和委派配置仍由 a13n 管理。
+三个原生 YAML Agent 和 Antigravity ACP Agent 仅同步 `instructions`；模型、权限、工具和委派配置仍由 a13n 管理。
 Subagent 是完整 Markdown 定义，会同步头部元数据和正文；不要修改其内部 ID。
+
+## Antigravity ACP
+
+`acp_agents/antigravity.md` 复用主 Agent 的通用工作原则，按 ACP 的实际工具和审批能力调整执行方式，不假定继承原生 Agent 的子角色、模型或记忆工具。Skill 未出现在本轮清单中时，prompt 指引按需读取用户主目录下 `.a13n-harness-ui/skills` 的对应文档，不复制到项目，也不声称已注册为内置 Skill。
+
+同步只更新已有 `kind: acp_agent`、ID 匹配的配置中的 `instructions`；缺少该可选字段时会补入，保留命令、参数、模型选项和其他字段。目标 ACP 配置必须事先创建；脚本不创建启动命令或权限配置。首次纳入管理，先在仓库尚无对应文稿时执行 `pull --scope prompts --write` 建立基线，再编辑文稿并执行 `apply --scope prompts --write`。无基线且两端已有不同文稿时仍拒绝覆盖。
+
+修改完成后新建 ACP 聊天验证；不要假定已建立的外部会话会即时刷新系统指令。
 
 ## Skill 文件
 
