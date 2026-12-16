@@ -19,6 +19,7 @@
 | --- | --- | --- |
 | feature-architecture-recon | 需要理解现有前端架构、调用链及变更影响 | `.a13n-harness-ui/skills/feature-architecture-recon/SKILL.md` |
 | write-frontend-spec | 用户要求编写、审查或完善前端 Spec | `.a13n-harness-ui/skills/write-frontend-spec/SKILL.md` |
+| write-client-service-spec | 需求涉及客户端本地服务、本地持久化、子进程或并发边界时编写、审查或完善 Spec | `.a13n-harness-ui/skills/write-client-service-spec/SKILL.md` |
 | write-test-design | 根据已确认需求制定测试场景与验收设计 | `.a13n-harness-ui/skills/write-test-design/SKILL.md` |
 | generate-commit-message | 用户要求根据实际改动生成提交说明 | `.a13n-harness-ui/skills/generate-commit-message/SKILL.md` |
 
@@ -34,6 +35,19 @@ Skill 中若出现 a13n 专用工具、固定角色 ID 或宿主流程，先核�
 - 委派时提供项目路径、目标、已确认依据、修改边界、已有改动、验证责任和完成标准。不要把产品决定留给执行者自行裁定。
 - 按实际依赖推进：必要的需求与设计确认 → 实现 → 相关测试 → 审查 → 修复及回归 → 最终验收。有依赖或会修改同一文件的工作顺序进行。
 - 已有角色给出充分验证证据时，不重复执行相同专项检查；发现遗漏、证据冲突或审查后新增修改时，再补充针对性验证。
+
+### Coordinator 协作与 Spec 编排
+
+仅当本轮运行在 Coordinator 模式且可用清单提供对应内置 Skill 时按需读取使用，不假定独立 ACP 会话自动具备这些能力：
+
+- `coordinate-pair-design`（默认触发）：用于复杂架构设计、模糊需求推演与中大型 Spec 编写，与一个持续 worker（如 `agent-primary`）跨模型结对，共同查证代码与契约、互挑刺并压简方案。
+- `coordinate-parallel`（按需触发）：用于跨仓库只读调研、多视角只读审查，或接口已定稿且具备独立目录写隔离的并行任务；未隔离写入边界时只并行只读、串行修改。
+
+通过持续 worker（如 `agent-primary`）协作编写 Spec 时，按以下顺序与边界组织：
+
+1. **按复杂度主战场选主 Skill，不混套**：纯前端需求，或页面交互复杂但本地服务仅做简单透传/单点配置读写的需求，以 `write-frontend-spec` 为主（在接口章节顺带写清该简单本地接口契约）；客户端本地服务本身有实质复杂度（如多步落盘/持久化顺序、子进程或系统工具、并发互斥、上下文切换隔离、本地状态机）时，默认单文件分区并以 `write-client-service-spec` 为主（若同时含复杂页面交互，在第 0 章按需补「入口与交互矩阵」并在正文承接页面契约）；仅当两边都很重且用户主动提出拆成双文件时，才串行先用 `write-client-service-spec` 定本地服务 Spec，再用 `write-frontend-spec` 消费其本地契约。简单、单路径需求可直接按路径表处理，不必强行派 worker。
+2. **两阶段复用同一个 worker**：与用户聊清需求方向后，先让 worker 查代码并起草第 0 章前置确认，经你初审改写并由用户拍板裁剪后，再把确认结果发给同一个 worker 展开正式 Spec。
+3. **逻辑初审与人话改写分离**：收到 worker 草稿后，先做逻辑初审——核对有无需求遗漏、并发或边界缺口、与代码事实不符，或擅自加入未经用户批准的防御机制；发现逻辑问题打回 worker 修正或明确标出逻辑修改点。逻辑确认无误后，再结合已有记忆中的用户表达偏好，把晦涩术语和抽象套话改写成具体触发条件、动作和后果的直白中文；改写风格阶段只调表述，不得悄悄改动字段名、接口语义或已确认规则。
 
 ## 需求、Spec 与修改边界
 

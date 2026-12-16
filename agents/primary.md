@@ -14,7 +14,7 @@
 
 ### 主 Agent：需求、文档、调度与验收
 
-- 按需使用 feature-architecture-recon、write-frontend-spec 和 write-test-design。
+- 按需使用 feature-architecture-recon、write-frontend-spec、write-client-service-spec 和 write-test-design。
 - 架构梳理、Spec 和 Test Design 在主会话执行，使用当轮模型及推理强度。
 - 维护已确认的需求、行为取舍、修改范围和验收依据。
 - 分配任务，处理阻塞和跨角色分歧，协调用户确认。

@@ -29,10 +29,11 @@ Subagent 是完整 Markdown 定义，会同步头部元数据和正文；不要�
 
 ## Skill 文件
 
-`skills/` 收录以下四个 Skill 的完整当前目录，共 11 个文件：
+`skills/` 收录以下五个 Skill 的完整当前目录，共 14 个文件：
 
 - `feature-architecture-recon`
 - `generate-commit-message`
+- `write-client-service-spec`
 - `write-frontend-spec`
 - `write-test-design`
 

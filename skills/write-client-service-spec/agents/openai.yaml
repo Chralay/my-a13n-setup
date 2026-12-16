@@ -1,0 +1,4 @@
+interface:
+  display_name: "编写客户端本地服务 Spec"
+  short_description: "先锁定客户端本地服务架构、并发与防御裁剪，再输出可分步实现的 Spec"
+  default_prompt: "使用 $write-client-service-spec 基于最新需求和当前代码先完成客户端本地服务的第 0 章前置确认（参与者、本地接口、持久化顺序、4 类并发与防御机制裁剪），再编写或修订可分步实现、可验收的技术 Spec。"

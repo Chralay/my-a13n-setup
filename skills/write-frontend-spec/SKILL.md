@@ -256,7 +256,7 @@ Table shape, not actual project history:
 - Use short, direct Chinese sentences and precise technical names.
 - Name exact files, components, fields, endpoints, event types, statuses, and user messages when known.
 - Use tables for mappings, ownership, dependencies, errors, and trade-offs.
-- Use Mermaid when a focused diagram makes the flow, important branches, state transitions, or cross-component ordering easier to understand than prose alone. Apply this equally to lightweight Specs. Prefer short text or a table when it is clearer; do not draw diagrams merely to fill a section or translate every code-level condition into nodes. Keep diagrams focused on decisions and outcomes the reader needs to review.
+- Use Mermaid when a focused diagram makes the flow, important branches, state transitions, or cross-component ordering easier to understand than prose alone. Apply this equally to lightweight Specs. When the flow involves cross-tab state/credential changes, WebSocket or polling races, or multi-step async interleaving, prefer `sequenceDiagram` to show participant ordering and failure branches instead of using only a single-track `flowchart`. Prefer short text or a table when it is clearer; do not draw diagrams merely to fill a section or translate every code-level condition into nodes. Keep diagrams focused on decisions and outcomes the reader needs to review.
 - Use TypeScript, JSON, or text blocks for exact contracts; keep examples internally consistent.
 - State user-visible behavior before implementation detail.
 - Distinguish public contract fields from internal backend states.

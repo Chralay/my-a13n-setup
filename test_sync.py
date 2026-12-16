@@ -277,5 +277,24 @@ class AcpSyncTests(unittest.TestCase):
                 self.run_sync("pull", True)
 
 
+class RepositoryManifestTests(unittest.TestCase):
+    def test_repository_manifest_entries_exist_and_are_unique(self):
+        repo = Path(__file__).resolve().parent
+        manifest = json.loads((repo / "manifest.json").read_text(encoding="utf-8"))
+        entries = manifest.get("prompts", []) + manifest.get("skills", [])
+        self.assertTrue(entries)
+        sources, targets = set(), set()
+        for entry in entries:
+            source = entry["source"]
+            target = entry["target"]
+            self.assertNotIn(source, sources)
+            self.assertNotIn(target, targets)
+            sources.add(source)
+            targets.add(target)
+            path = sync.inside(repo, source)
+            self.assertTrue(path.is_file(), f"Missing manifest source file: {source}")
+        self.assertIn("skills/write-client-service-spec/SKILL.md", sources)
+
+
 if __name__ == "__main__":
     unittest.main()
