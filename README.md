@@ -5,6 +5,25 @@
 仓库可克隆到任意目录，脚本以自身所在目录定位原稿。
 默认运行目录为当前用户主目录下的 `.a13n-harness-ui`，由脚本自动解析；也可通过 `--root` 指定。
 
+## 角色与模型备份
+
+| 角色 ID | 默认模型 ID | 实际路由或模型 | 思考等级 |
+| --- | --- | --- | --- |
+| `acp-antigravity` | 由 agy 管理 | gemini-4-neon | high |
+| `agent-primary` | model-astra-medium | openai-codex:gpt-6.3-astra | medium |
+| `agent-local-spec-implementer` | model-6309f813 | openai-codex:gpt-6.2-sol | high |
+| `agent-local-code-review` | model-codex-astra6 | openai-codex:gpt-6.3-astra | high |
+| `subagent-local-write-unit-test` | 继承当轮模型 | 随调用方 | 随调用方 |
+
+`agents.yaml` 保存运行参数和委派关系，提示词仍取自 Markdown。主 Agent 显示名中的 6.2 沿用原配置，实际路由以 `models.yaml` 为准。模型库包含未绑定的备用模型。动态委派时可以覆盖默认值。
+
+默认 `all` 只同步提示词和 Skills。配置需要显式选择 `--scope config`，与普通同步基线独立。
+
+- 备份前运行 `python sync.py pull --scope config`，确认后运行 `python sync.py pull --scope config --write`。以运行目录为准更新两份 YAML，拒绝移除原条目或替换 ID。提交前查看 Git 差异。新增原生 Agent 需先登记 manifest 和提示词。
+- 新机先初始化 a13n、安装 agy 和 Python 依赖、完成账号登录。运行 `python sync.py apply --scope config` 预览，再运行 `python sync.py apply --scope config --write`。仅补齐缺失文件，保留原 ID。已存在且不同的配置会阻止写入，先按报错核对冲突字段。校验失败会回滚新建文件。
+- 接着运行 `python sync.py apply --write` 同步 Skills 和提示词，再用 `python sync.py status --scope config` 检查配置。新机器使用全新工作副本，不复制本机同步状态。
+- 当前支持 Codex 订阅模型和 Antigravity ACP。Skills 路径与 agy 命令在恢复时解析。凭据、外部集成、全局默认项和会话数据不在备份范围内。请勿在名称或描述中填写密钥。
+
 ## 职责与文件
 
 | 原稿 | 职责 | a13n 目标 |
@@ -16,14 +35,14 @@
 | `subagents/local-write-unit-test.md` | 单测编写及验证 | 同名 Markdown 全文，包含头部 `instruction` |
 
 映射和稳定角色 ID 记录在 `manifest.json`，不使用显示名称定位角色。
-三个原生 YAML Agent 和 Antigravity ACP Agent 仅同步 `instructions`；模型、权限、工具和委派配置仍由 a13n 管理。
+提示词同步时，三个原生 YAML Agent 和 Antigravity ACP Agent 仅同步 `instructions`；模型、权限、工具和委派配置仍由 a13n 管理。
 Subagent 是完整 Markdown 定义，会同步头部元数据和正文；不要修改其内部 ID。
 
 ## Antigravity ACP
 
 `acp_agents/antigravity.md` 复用主 Agent 的通用工作原则，按 ACP 的实际工具和审批能力调整执行方式，不假定继承原生 Agent 的子角色、模型或记忆工具。Skill 未出现在本轮清单中时，prompt 指引按需读取用户主目录下 `.a13n-harness-ui/skills` 的对应文档，不复制到项目，也不声称已注册为内置 Skill。
 
-同步只更新已有 `kind: acp_agent`、ID 匹配的配置中的 `instructions`；缺少该可选字段时会补入，保留命令、参数、模型选项和其他字段。目标 ACP 配置必须事先创建；脚本不创建启动命令或权限配置。首次纳入管理，先在仓库尚无对应文稿时执行 `pull --scope prompts --write` 建立基线，再编辑文稿并执行 `apply --scope prompts --write`。无基线且两端已有不同文稿时仍拒绝覆盖。
+提示词同步只更新已有 `kind: acp_agent`、ID 匹配的配置中的 `instructions`；缺少该可选字段时会补入，保留命令、参数、模型选项和其他字段。缺少 ACP 配置时可先执行配置恢复。首次纳入管理，先在仓库尚无对应文稿时执行 `pull --scope prompts --write` 建立基线，再编辑文稿并执行 `apply --scope prompts --write`。无基线且两端已有不同文稿时仍拒绝覆盖。
 
 修改完成后新建 ACP 聊天验证；不要假定已建立的外部会话会即时刷新系统指令。
 
@@ -108,7 +127,7 @@ python sync.py pull --write
 - `.backups/` 保存被覆盖文件的原始字节，不提交 Git；其中可能包含本机配置，保持在本地。
 - 回退已同步的规则时，先通过 Git 恢复需要的原稿版本，再预览和执行 `apply`。运行端如有新修改，会触发相同的冲突保护。
 - 跨角色移动规则时，在同一次 Git 提交中更新所有相关原稿，避免某个中间版本遗漏职责。
-- 本仓库不保存凭据、模型配置、会话、记忆和运行数据。
+- 本仓库不保存凭据、会话、记忆和运行数据。
 
 同步脚本不会自动提交或推送。原稿修改和同步完成后，检查 `git diff`，再按实际规则变化提交。
 

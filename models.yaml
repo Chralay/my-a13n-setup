@@ -1,0 +1,142 @@
+models/38b0b07b.yaml:
+  schema_version: '1'
+  kind: model
+  id: model-38b0b07b
+  name: GPT6-astra-中 模型
+  route: openai-codex:gpt-6-astra
+  authentication:
+    kind: codex_subscription
+  settings:
+    openai_reasoning_effort: high
+    openai_service_tier: priority
+    openai_transport: http
+    thinking: medium
+    openai_reasoning_summary: detailed
+    openai_store: false
+  model_configuration: {}
+  model_characteristics:
+    capabilities: []
+    context_window_tokens: 872000
+    proactive_context_management_threshold: 0.65
+    compact_threshold: 0.9
+models/6309f813.yaml:
+  schema_version: '1'
+  kind: model
+  id: model-6309f813
+  name: GPT-6.2-Sol
+  route: openai-codex:gpt-6.2-sol
+  authentication:
+    kind: codex_subscription
+  settings:
+    openai_reasoning_effort: high
+    openai_reasoning_summary: detailed
+    openai_store: false
+    openai_transport: http
+  model_configuration: {}
+  model_characteristics:
+    capabilities:
+    - image_understanding
+    context_window_tokens: 672000
+    proactive_context_management_threshold: 0.65
+    compact_threshold: 0.9
+models/astra-medium.yaml:
+  schema_version: '1'
+  kind: model
+  id: model-astra-medium
+  name: GPT-6.3 Astra Medium
+  route: openai-codex:gpt-6.3-astra
+  authentication:
+    kind: codex_subscription
+  settings:
+    openai_reasoning_effort: medium
+    openai_reasoning_summary: detailed
+    openai_store: false
+    openai_transport: http
+  model_configuration: {}
+  model_characteristics:
+    capabilities:
+    - image_understanding
+    context_window_tokens: 666666
+    proactive_context_management_threshold: 0.65
+    compact_threshold: 0.9
+models/codex-review.yaml:
+  schema_version: '1'
+  kind: model
+  id: model-codex-review
+  name: Codex shell review-5.6Sol
+  route: openai-codex:gpt-5.6-sol
+  authentication:
+    kind: codex_subscription
+  settings:
+    thinking: medium
+    openai_reasoning_summary: detailed
+    openai_store: false
+  model_configuration: {}
+  model_characteristics:
+    capabilities:
+    - image_understanding
+    context_window_tokens: null
+    proactive_context_management_threshold: 0.65
+    compact_threshold: 0.9
+models/codex.yaml:
+  schema_version: '1'
+  kind: model
+  id: model-codex-astra6
+  name: GPT-6.3 Astra High
+  route: openai-codex:gpt-6.3-astra
+  authentication:
+    kind: codex_subscription
+  settings:
+    openai_reasoning_effort: high
+    thinking: high
+    openai_reasoning_summary: detailed
+    openai_store: false
+  model_configuration: {}
+  model_characteristics:
+    capabilities:
+    - image_understanding
+    context_window_tokens: 666666
+    proactive_context_management_threshold: 0.65
+    compact_threshold: 0.9
+models/model-00ddfb8d.yaml:
+  schema_version: '1'
+  kind: model
+  id: model-00ddfb8d
+  name: GPT-6 Astra xHigh
+  route: openai-codex:gpt-6-astra
+  authentication:
+    kind: codex_subscription
+  settings:
+    openai_reasoning_effort: xhigh
+    thinking: xhigh
+    openai_reasoning_summary: detailed
+    openai_store: false
+    openai_reasoning_mode: standard
+  model_configuration: {}
+  model_characteristics:
+    capabilities:
+    - image_understanding
+    context_window_tokens: 350000
+    proactive_context_management_threshold: 0.65
+    compact_threshold: 0.9
+models/model-6746d9e7.yaml:
+  schema_version: '1'
+  kind: model
+  id: model-6746d9e7
+  name: GPT-6 Astra Medium
+  route: openai-codex:gpt-6-astra
+  authentication:
+    kind: codex_subscription
+  settings:
+    openai_reasoning_effort: medium
+    openai_reasoning_summary: detailed
+    openai_store: false
+    openai_reasoning_mode: standard
+    openai_transport: http
+  model_configuration: {}
+  model_characteristics:
+    capabilities:
+    - image_understanding
+    context_window_tokens: 666666
+    proactive_context_management_threshold: 0.65
+    compact_threshold: 0.9

@@ -1,0 +1,98 @@
+acp_agents/antigravity.yaml:
+  schema_version: '1'
+  kind: acp_agent
+  id: acp-antigravity
+  name: Antigravity (Gemini)
+  preset: antigravity
+  command: agy
+  args:
+  - acp
+  default_options:
+    mode: auto
+    model: gemini-4-neon
+    thought_level: high
+agents/primary.yaml:
+  schema_version: '1'
+  kind: agent
+  id: agent-primary
+  name: Codex - GPT-6.2 Astra - 对话
+  capabilities:
+  - capability: dynamic_environment
+    configuration:
+      files_enabled: true
+      shell_enabled: true
+  - capability: skills
+    configuration:
+      roots:
+      - $SKILLS
+  - capability: compaction
+    configuration: {}
+  - capability: handoff
+    configuration: {}
+  - capability: runtime_context
+    configuration: {}
+  - capability: web
+    configuration:
+      scrape:
+        backends:
+        - default
+      search:
+        backends:
+        - native
+  - capability: file_context
+    configuration: {}
+  - capability: DetectLoops
+    configuration: {}
+  model: model-astra-medium
+  subagents:
+  - agent: agent-local-spec-implementer
+  - agent: agent-local-code-review
+  - markdown: subagent-local-write-unit-test
+  tool_search:
+    enabled: false
+agents/local-spec-implementer.yaml:
+  schema_version: '1'
+  kind: agent
+  id: agent-local-spec-implementer
+  name: spec2code Agent
+  model: model-6309f813
+  capabilities:
+  - capability: dynamic_environment
+    configuration:
+      files_enabled: true
+      shell_enabled: true
+  - capability: skills
+    configuration:
+      roots:
+      - $SKILLS
+  - capability: compaction
+    configuration: {}
+  - capability: runtime_context
+    configuration: {}
+  harness_plugins: []
+  mcp_servers: []
+  subagents: []
+  description: spec to code
+agents/local-code-review.yaml:
+  schema_version: '1'
+  kind: agent
+  id: agent-local-code-review
+  name: code-review Agent
+  model: model-codex-astra6
+  capabilities:
+  - capability: dynamic_environment
+    configuration:
+      files_enabled: true
+      shell_enabled: true
+  - capability: skills
+    configuration:
+      roots:
+      - $SKILLS
+  - capability: compaction
+    configuration: {}
+  - capability: runtime_context
+    configuration: {}
+  harness_plugins: []
+  mcp_servers: []
+  subagents: []
+  description: code review
