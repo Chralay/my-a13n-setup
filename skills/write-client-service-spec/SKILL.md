@@ -68,7 +68,7 @@ Treat reconnaissance output as current-state evidence, not authority for target 
 
 ### 2. Write Prerequisite Confirmation in Section 0 (Same Target File)
 
-For complex or medium-to-large changes, generate only metadata and section 0 in the target Spec first. Skip section 0 only for small, single-path changes with unambiguous local contracts, and state why skipping is safe.
+For complex or medium-to-large changes, generate only metadata and a **one-screen, diagram-first** section 0 in the target Spec first so the user can align direction quickly without reading a wall of text. Skip section 0 only for small, single-path changes with unambiguous local contracts, and state why skipping is safe.
 
 ```markdown
 # <功能名称> Spec
@@ -77,54 +77,43 @@ For complex or medium-to-large changes, generate only metadata and section 0 in 
 
 ## 0. Spec 前置确认
 
-### 0.1 实施范围、文档模式与外部依赖状态
-### 0.2 参与者与事实源矩阵
-### 0.3 本地自有接口与操作生命周期矩阵
-### 0.4 持久化顺序与异常落点矩阵
-### 0.5 桌面端 4 类并发与隔离自检矩阵
-### 0.6 防御机制裁剪表（Skill 建议 vs 用户拍板）
-### 0.7 待确认问题
-### 0.8 确认记录
+### 0.1 范围、文档模式与待定远端依赖
+### 0.2 主流程与落盘顺序草图（必含 Mermaid 流程图/简易时序图）
+### 0.3 桌面端 4 类并发与隔离拍板表
+### 0.4 额外防御机制裁剪表（有取舍的才列）
+### 0.5 待确认问题
+### 0.6 确认记录
 ```
 
-Select only the matrices relevant to the feature and explain why any omitted matrix does not apply:
+Keep section 0 tight (aim for ~1 screen of reading; leave full interface schemas, complete source-of-truth tables, and step-by-step error matrices for the formal sections so nothing is written twice):
 
-1. **参与者与事实源矩阵**：list actual participants—rendering layer (matching real window topology), local service, local persistence (index/config/SQLite/disk directories), child processes or OS tools, remote backend, and external client instances or management consoles—and specify the single source of truth for each data item (who writes, who reads, when caches invalidate).
-2. **本地自有接口与操作生命周期矩阵**：define client-owned local HTTP/IPC boundaries (such as validate/preview, execute, query, cancel), operation identity (such as `operationId` or stateless call), sync wait vs async polling/push, and how local calls map to remote calls (marking unsettled remote pieces as `待远端确认`).
-3. **持久化顺序与异常落点矩阵**：specify exact write ordering across remote calls, disk/recycle operations, local index/DB updates, and child-process launches, plus the exact resulting state after failure, timeout, or crash at each step (rollback, leave intact, or explicit follow-up state).
-4. **桌面端 4 类并发与隔离自检矩阵**（mandatory verdict on every row—never skip silently）：
-   - **同进程写互斥**：concurrent mutations on the same object or parent container (create, edit, copy, rename, submit, child-process launch); specify lock granularity (object/container/global) and rejection behavior.
-   - **多实例 / 多入口并发**：multiple client processes, shared directories/accounts, or external consoles acting on the same target; check real client runtime topology first—if a single client only supports one page/window, explicitly mark single-instance multi-page as `本需求不适用` instead of inventing multi-window compatibility.
-   - **上下文切换与路径隔离**：workspace/root-directory switch, account switch, app exit, or re-submission of the same target while an async step is in flight; specify whether completion binds original context and submission identity.
-   - **异步迟到与乱序回包**：stale polling, batched, or post-cancel responses arriving after newer state; specify discard condition (request sequence, version, or session check).
+1. **范围、文档模式与待定远端依赖**：use a few crisp bullets covering in-scope, out-of-scope, real client runtime topology (for example single-window vs multi-instance), document mode (default single-file partitioned; mention `入口与交互矩阵` only when UI interaction is also complex), and any remote contract pieces marked `待远端确认`.
+2. **主流程与落盘顺序草图（Mandatory Mermaid diagram）**：include a concise Mermaid `flowchart` or `sequenceDiagram` showing the real participants (rendering layer, local service, local storage/disk, child processes/OS tools, remote backend), key local route/IPC boundaries, write ordering, and major failure branches, followed by 3–5 plain-language bullets summarizing the spine. Never ship a text-only section 0.
+3. **桌面端 4 类并发与隔离拍板表**（mandatory one-line verdict on every row—never skip silently）：
+   - **同进程写互斥**：concurrent mutations on the same object or parent container; state lock granularity or why not needed.
+   - **多实例 / 多入口并发**：multiple client processes, shared directories/accounts, or external consoles; verify real runtime topology first (if a single client only supports one business window, mark single-instance multi-window as `本需求不适用`).
+   - **上下文切换与路径隔离**：workspace/root-directory switch, account switch, app exit, or target re-submission while an async step is in flight.
+   - **异步迟到与乱序回包**：stale polling, batched, or post-cancel responses arriving after newer state.
 
    Each row must conclude with exactly one of: `纳入本期处理`, `明确不做（写清接受的后果）`, or `本需求不适用（写明原因）`.
 
-5. **防御机制裁剪表（Skill 建议 vs 用户拍板）**：list every protective mechanism not explicitly demanded by the requirement (such as resume markers, dual-writes, file locks, custom timeouts, batch throttling, log sanitization, lazy cache invalidation) using this compact comparison:
+4. **额外防御机制裁剪表（有取舍的才列）**：list only protective mechanisms not explicitly demanded by the requirement that genuinely require a trade-off decision (such as resume markers, file locks, custom timeouts, batch throttling, log sanitization). Use a compact table—one concise row per mechanism—instead of multi-paragraph essays:
 
-```text
-现有逻辑：<当前触发条件、当前处理和可观察结果>
-计划逻辑：<新增机制后的处理和可观察差别；如有更简方案一并列出>
-涉及边界：<直接受影响的模块/文件:方法及新增字段或状态>
-收益与代价：<防住什么真实风险、增加多少复杂度；不做的后果及推荐结论>
+```markdown
+| 机制 | 防什么真实风险 | 代价 / 不做的后果 | 建议 |
+| --- | --- | --- | --- |
+| <机制名> | <具体场景与风险> | <增加的边界复杂度；不做会怎样> | 保留 / 简化为… / 不做 |
 ```
 
 **Hard constraint:** Only mechanisms explicitly approved by the user enter the formal Spec. Pruned or deferred mechanisms are recorded under Trade-off as explicit exclusions and must not be added silently during implementation.
 
-Do not expand full TypeScript/JSON schemas, complete acceptance lists, or implementation details before section 0 passes confirmation.
+Do not expand full TypeScript/JSON schemas, full source-of-truth matrices, detailed step-by-step error tables, or complete acceptance lists before section 0 passes confirmation—those belong in formal sections 4, 6, 7, and 9.
 
 ### 3. Pass the Confirmation Gate
 
-Consolidate blocking questions in one pass across:
+Consolidate blocking questions in `0.5 待确认问题` in one pass across scope/document mode, main flow and write ordering, pending remote assumptions, the 4 concurrency verdicts, and defense-mechanism pruning.
 
-1. scope, runtime topology, and pending remote assumptions;
-2. local interface boundaries and operation lifecycle;
-3. persistence ordering and failure/crash outcomes;
-4. the 4 desktop concurrency/isolation verdicts;
-5. defense-mechanism pruning decisions;
-6. delivery scope and whether to stay in default single-file partitioned mode.
-
-Review only section 0 during this gate. Advance to the formal Spec only after applicable matrices are complete, all 4 concurrency rows have explicit verdicts, defense mechanisms are pruned/approved, blocking questions are resolved, and the user explicitly confirms approval. Record approval in `0.8 确认记录`.
+Review only section 0 during this gate. Advance to the formal Spec only after the flow diagram is present, all 4 concurrency rows have explicit verdicts, extra defense mechanisms are pruned/approved, blocking questions are resolved, and the user explicitly confirms approval. Record approval in `0.6 确认记录`.
 
 ### 4. Convert the Same File into the Formal Spec
 
@@ -193,7 +182,7 @@ Classify post-delivery updates before editing:
 
 Match verification scope to impact:
 
-1. Prerequisite confirmation: check section 0, applicable matrices, concurrency verdicts, defense pruning table, and confirmation record.
+1. Prerequisite confirmation: check section 0 is concise (one-screen decision list, not a duplicate of formal matrices), includes a Mermaid main-flow diagram, has explicit verdicts on all 4 concurrency rows, a compact defense pruning table, and a confirmation record.
 2. First formal completion: perform one whole-document consistency pass.
 3. Subsequent edits: check the decision index, affected sections, acceptance criteria, and risks; recheck the whole document only when scope, core sources of truth, persistence structure, main lifecycle, or three or more core sections change.
 
@@ -227,7 +216,7 @@ At formal delivery, keep `## 修改记录` directly after metadata with the pre-
 Before finalizing, verify:
 
 - Every mandatory rule, default, lock scope, timeout, and error action has an item-level source or stays marked `待确认` / `待远端确认`.
-- Complex features do not expand past section 0 before explicit user approval, and draft status clearly states `不可作为实施依据`.
+- Complex features do not expand past section 0 before explicit user approval, section 0 stays concise with a Mermaid flow diagram (no premature full-length matrices), and draft status clearly states `不可作为实施依据`.
 - Runtime topology matches the real client (no defenses invented for non-existent multi-window/multi-page modes).
 - All 4 desktop concurrency/isolation dimensions have explicit verdicts (`纳入本期处理` / `明确不做` / `本需求不适用`).
 - All extra defense mechanisms were explicitly approved or pruned by the user; pruned items appear only as exclusions in Trade-off and never in formal rules or acceptance criteria.
